@@ -1,0 +1,61 @@
+{
+	"name": "@parceleta/n8n-nodes-parceleta",
+	"version": "0.1.0",
+	"description": "Track parcels in n8n: add tracking numbers, read their status and start a workflow when a parcel moves",
+	"license": "MIT",
+	"homepage": "https://parceleta.dev/docs",
+	"keywords": [
+		"n8n-community-node-package",
+		"parcel",
+		"tracking",
+		"shipping",
+		"delivery"
+	],
+	"author": {
+		"name": "Parceleta",
+		"email": "support@parceleta.dev"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/parceleta/n8n-nodes-parceleta.git"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "npm run build && node --test test/*.test.mjs",
+		"test:n8n": "npm run build && node test/in-n8n.mjs",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/ParceletaApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Parceleta/Parceleta.node.js",
+			"dist/nodes/ParceletaTrigger/ParceletaTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.7.3",
+		"eslint": "9.32.0",
+		"n8n-workflow": "3.7.2",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

@@ -1,0 +1,28 @@
+# Publishes to npm with a provenance statement when a version tag is pushed (`npm run release` pushes it).
+# npm trusts this workflow directly (package settings → Trusted publisher), so there is no token to store.
+# Only the very first release needs one, in the secret NPM_TOKEN: npm can trust a workflow only for a package that exists.
+name: Publish
+
+on:
+  push:
+    tags: ['*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # provenance and npm's trusted publishing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - name: Sign in to npm with a token, for the first release only
+        env: { NPM_TOKEN: "${{ secrets.NPM_TOKEN }}" }
+        run: if [ -n "$NPM_TOKEN" ]; then npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"; fi
+      - run: npm run release
