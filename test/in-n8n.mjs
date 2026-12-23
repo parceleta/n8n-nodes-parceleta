@@ -64,7 +64,10 @@ try {
 		const r = spawnSync('docker', ['exec', name, 'sh', '-c', command], { encoding: 'utf8', maxBuffer: 50_000_000 });
 		return { code: r.status, out: `${r.stdout}${r.stderr}` };
 	};
-	const setup = sh('mkdir -p ~/.n8n && cp -r /test/home/nodes ~/.n8n/ && n8n import:credentials --input=/test/credentials.json && n8n import:workflow --input=/test/workflows.json');
+	// n8n makes its encryption key and database on the first start; since version 3 an import needs them.
+	const start = sh('mkdir -p ~/.n8n && cp -r /test/home/nodes ~/.n8n/ && { n8n start > /tmp/start.log 2>&1 & p=$!; for i in $(seq 90); do wget -qO- http://127.0.0.1:5678/healthz/readiness > /dev/null 2>&1 && break; sleep 1; done; sleep 3; kill $p; wait $p; cat /tmp/start.log; }');
+	assert.match(start.out, /n8n ready on/);
+	const setup = sh('n8n import:credentials --input=/test/credentials.json && n8n import:workflow --input=/test/workflows.json');
 	assert.equal(setup.code, 0, setup.out);
 
 	const run = sh('n8n execute --id=all --rawOutput');

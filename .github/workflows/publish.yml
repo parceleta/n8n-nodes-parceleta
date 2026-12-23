@@ -6,6 +6,7 @@ name: Publish
 on:
   push:
     tags: ['*.*.*']
+  workflow_dispatch: # by hand, on a tag, if a release didn't start
 
 permissions:
   contents: read

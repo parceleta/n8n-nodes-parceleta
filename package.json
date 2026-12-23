@@ -1,6 +1,6 @@
 {
 	"name": "@parceleta/n8n-nodes-parceleta",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Track parcels in n8n: add tracking numbers, read their status and start a workflow when a parcel moves",
 	"license": "MIT",
 	"homepage": "https://parceleta.dev/docs",

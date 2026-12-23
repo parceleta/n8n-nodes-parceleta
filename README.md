@@ -45,7 +45,7 @@ Every new tracking number uses one credit of your [plan](https://parceleta.dev/p
 
 ## Compatibility
 
-Tested with n8n 2.49. Needs no other packages.
+Tested with n8n 2.49 and 3.7. Needs no other packages.
 
 ## Resources
 
