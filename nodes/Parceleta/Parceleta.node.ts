@@ -1,5 +1,6 @@
 import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 import { carrierFields, carrierOperations } from './carrier';
+import { API, searchCarriers, searchParcels } from '../shared';
 import { parcelFields, parcelOperations } from './parcel';
 
 export class Parceleta implements INodeType {
@@ -22,7 +23,7 @@ export class Parceleta implements INodeType {
 		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'parceletaApi', required: true }],
 		requestDefaults: {
-			baseURL: 'https://api.parceleta.dev/api/v1',
+			baseURL: API,
 			headers: { Accept: 'application/json' },
 		},
 		properties: [
@@ -43,4 +44,6 @@ export class Parceleta implements INodeType {
 			...carrierFields,
 		],
 	};
+
+	methods = { listSearch: { searchParcels, searchCarriers } };
 }

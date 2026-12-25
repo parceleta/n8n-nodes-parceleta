@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 
-const parcels = Array.from({ length: 60 }, (_, i) => ({ object: 'tracking', id: `id/${i}`, trackingNumber: `RR${i}`, reference: `Order ${i}`, status: 'IN_TRANSIT' }));
+const parcels = Array.from({ length: 60 }, (_, i) => ({ object: 'tracking', id: `id/${i}`, trackingNumber: `RR${i}`, reference: `Order ${i}`, status: 'IN_TRANSIT', carrier: { slug: 'dhl', name: 'DHL' }, latestEvent: { description: 'Sorted', location: null }, events: [] }));
 const carriers = Array.from({ length: 120 }, (_, i) => ({ slug: `carrier-${i}`, name: `Carrier ${i}` }));
 
 createServer({ key: readFileSync('/test/key.pem'), cert: readFileSync('/test/cert.pem') }, async (req, res) => {

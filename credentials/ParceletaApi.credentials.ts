@@ -27,7 +27,7 @@ export class ParceletaApi implements ICredentialType {
 			typeOptions: { password: true },
 			required: true,
 			default: '',
-			placeholder: 'pt_sk_...',
+			placeholder: 'e.g. pt_sk_...',
 			description: 'Create one in the Parceleta dashboard under Developers',
 		},
 	];

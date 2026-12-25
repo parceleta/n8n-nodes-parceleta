@@ -28,7 +28,8 @@ function workflow(id, steps) {
 	return { id, name: id, active: false, nodes, connections, settings: {} };
 }
 const parcel = (operation, more = {}) => ({ resource: 'parcel', operation, ...more });
-const ID = "={{ $('Create').item.json.id }}";
+const text = "={{ $('Create').item.json.id }}";
+const ID = { __rl: true, mode: 'id', value: text };
 
 try {
 	execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=api.parceleta.dev', '-addext', 'subjectAltName=DNS:api.parceleta.dev', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' });
@@ -41,10 +42,12 @@ try {
 	writeFileSync(join(dir, 'credentials.json'), JSON.stringify([{ id: 'cred1', name: 'Parceleta', type: 'parceletaApi', data: { apiKey: 'pt_sk_test' } }]));
 	writeFileSync(join(dir, 'workflows.json'), JSON.stringify([
 		workflow('all', [
-			['Create', parcel('create', { trackingNumber: 'RR1', additionalFields: { reference: 'Order 1042', carrier: '' } })],
+			['Create', parcel('create', { trackingNumber: 'RR1', additionalFields: { reference: 'Order 1042', carrier: { __rl: true, mode: 'list', value: '' } } })],
 			['Get', parcel('get', { parcelId: ID })],
-			['Update', parcel('update', { parcelId: ID, updateFields: { carrier: 'dhl', reference: '' } })],
-			['Refresh', parcel('refresh', { parcelId: ID })],
+			['Update', parcel('update', { parcelId: ID, updateFields: { carrier: { __rl: true, mode: 'list', value: 'dhl' }, reference: '' }, simplify: false })],
+			['Refresh', parcel('refresh', { parcelId: ID, simplify: false })],
+			// Saved before 0.2.0: the parcel and the carrier are plain texts.
+			['Older', parcel('update', { parcelId: text, updateFields: { carrier: 'ups' } })],
 			['Every', parcel('getAll', { returnAll: true })],
 			['Three', parcel('getAll', { returnAll: false, limit: 3 })],
 			['Find', parcel('getAll', { returnAll: true, filters: { reference: 'Order 7' } })],
@@ -79,6 +82,9 @@ try {
 	assert.deepEqual([items('Create')[0].trackingNumber, items('Create')[0].reference], ['RR1', 'Order 1042']);
 	assert.equal(items('Get')[0].id, 'id/0');
 	assert.equal(items('Refresh')[0].refreshed, true);
+	assert.deepEqual(items('Get')[0], { id: 'id/0', trackingNumber: 'RR0', reference: 'Order 0', status: 'IN_TRANSIT', statusLabel: null, summary: null, carrierName: 'DHL', lastEventAt: null, lastEvent: 'Sorted', lastLocation: null });
+	assert.deepEqual(items('Every')[59], { ...items('Get')[0], id: 'id/59', trackingNumber: 'RR59', reference: 'Order 59' });
+	assert.equal(items('Update')[0].object, 'tracking');
 	assert.deepEqual(['Every', 'Three', 'Find', 'Carriers', 'AllCarriers', 'Detect'].map((s) => items(s).length), [60, 3, 1, 5, 120, 1]);
 	assert.deepEqual(items('Delete'), [{ deleted: true }]);
 
@@ -86,6 +92,7 @@ try {
 	const sent = (method, path) => calls.filter((c) => c.method === method && c.path === path);
 	assert.deepEqual(sent('POST', '/trackings')[0].body, { trackingNumber: 'RR1', reference: 'Order 1042' });
 	assert.deepEqual(sent('PATCH', '/trackings/id%2F0')[0].body, { carrier: 'dhl', reference: '' });
+	assert.deepEqual(sent('PATCH', '/trackings/id%2F0')[1].body, { carrier: 'ups' });
 	assert.deepEqual(sent('GET', '/trackings').map((c) => c.q), [{ limit: '50' }, { limit: '50', cursor: '50' }, { limit: '3' }, { limit: '50', reference: 'Order 7' }]);
 	assert.ok(calls.every((c) => c.status < 300));
 

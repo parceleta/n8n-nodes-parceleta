@@ -11,18 +11,20 @@ export const carrierOperations: INodeProperties[] = [
 			{
 				name: 'Detect',
 				value: 'detect',
-				action: 'Detect the carrier of a number',
-				description: 'Find which carriers a tracking number can belong to, best match first',
+				action: 'Detect carrier',
+				description: 'Retrieve the carriers a tracking number can belong to, best match first',
 				routing: {
 					request: { method: 'GET', url: '/detect' },
-					output: { postReceive: [{ type: 'rootProperty', properties: { property: 'candidates' } }] },
+					output: {
+						postReceive: [{ type: 'rootProperty', properties: { property: 'candidates' } }],
+					},
 				},
 			},
 			{
 				name: 'Get Many',
 				value: 'getAll',
 				action: 'Get many carriers',
-				description: 'Get the carriers and their slugs',
+				description: 'Retrieve a list of carriers',
 				routing: {
 					request: { method: 'GET', url: '/carriers' },
 					output: { postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }] },

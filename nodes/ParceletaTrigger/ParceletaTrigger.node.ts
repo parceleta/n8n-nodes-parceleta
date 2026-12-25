@@ -8,23 +8,8 @@ import {
 	type IPollFunctions,
 	type JsonObject,
 } from 'n8n-workflow';
+import { API, simplify, simplifyField, type Page, type Parcel } from '../shared';
 
-interface Scan extends IDataObject {
-	occurredAt: string;
-	status: string;
-}
-interface Parcel extends IDataObject {
-	id: string;
-	status: string;
-	latestEvent: Scan | null;
-	/** Newest first. */
-	events: Scan[];
-}
-interface Page {
-	data: Parcel[];
-	hasMore: boolean;
-	nextCursor: string | null;
-}
 /** Kept by n8n between polls. */
 interface Memory extends IDataObject {
 	since?: string;
@@ -86,6 +71,7 @@ export class ParceletaTrigger implements INodeType {
 					},
 				],
 			},
+			simplifyField,
 			{
 				displayName: 'Options',
 				name: 'options',
@@ -116,13 +102,19 @@ export class ParceletaTrigger implements INodeType {
 	};
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
-		const { statuses: wanted = [] } = this.getNodeParameter('options', {}) as { statuses?: string[] };
+		const { statuses: wanted = [] } = this.getNodeParameter('options', {}) as {
+			statuses?: string[];
+		};
 		const matches = (p: Parcel) => wanted.length === 0 || wanted.includes(p.status);
+		const simple = this.getNodeParameter('simplify', true) as boolean;
+		const items = (parcels: Parcel[]) => [
+			this.helpers.returnJsonArray(simple ? parcels.map(simplify) : parcels),
+		];
 		const read = async (qs: IDataObject): Promise<Page> => {
 			try {
 				return (await this.helpers.httpRequestWithAuthentication.call(this, 'parceletaApi', {
 					method: 'GET',
-					url: 'https://api.parceleta.dev/api/v1/trackings',
+					url: `${API}/trackings`,
 					qs,
 					json: true,
 				})) as Page;
@@ -135,7 +127,7 @@ export class ParceletaTrigger implements INodeType {
 		if (this.getMode() === 'manual') {
 			const { data } = await read({ limit: PAGE_SIZE });
 			const example = data.find(matches) ?? data[0];
-			return example ? [this.helpers.returnJsonArray([example])] : null;
+			return example ? items([example]) : null;
 		}
 
 		const memory = this.getWorkflowStaticData('node') as Memory;
@@ -173,6 +165,6 @@ export class ParceletaTrigger implements INodeType {
 		// Saved only now: a poll that failed halfway is repeated from the start and nothing is lost.
 		if (cursor) memory.cursor = cursor;
 		memory.statuses = Object.fromEntries([...statuses].slice(-MAX_STATUSES));
-		return fired.length > 0 ? [this.helpers.returnJsonArray(fired)] : null;
+		return fired.length > 0 ? items(fired) : null;
 	}
 }

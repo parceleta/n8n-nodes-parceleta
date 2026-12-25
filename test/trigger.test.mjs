@@ -14,13 +14,14 @@ const parcel = (id, status, scans = [[status, 0]]) => {
 let memory;
 let pages;
 let asked;
+let sent;
 beforeEach(() => ([memory, pages, asked] = [{}, [], []]));
 
-async function poll({ event = 'statusChanged', statuses = [], mode = 'trigger' } = {}) {
+async function poll({ event = 'statusChanged', statuses = [], mode = 'trigger', simplify = false } = {}) {
 	const out = await node.poll.call({
 		getMode: () => mode,
 		getNode: () => ({ name: 'Parceleta Trigger', type: 'x', typeVersion: 1, position: [0, 0], parameters: {} }),
-		getNodeParameter: (name) => ({ event, options: { statuses } })[name],
+		getNodeParameter: (name) => ({ event, simplify, options: { statuses } })[name],
 		getWorkflowStaticData: () => memory,
 		helpers: {
 			returnJsonArray: (list) => list.map((json) => ({ json })),
@@ -33,7 +34,8 @@ async function poll({ event = 'statusChanged', statuses = [], mode = 'trigger' }
 			},
 		},
 	});
-	return out?.[0].map((item) => item.json.id) ?? null;
+	sent = out?.[0].map((item) => item.json) ?? [];
+	return out ? sent.map((json) => json.id) : null;
 }
 /** Switched on earlier, nothing read yet. */
 const switchedOn = () => (memory = { since: at(1) });
@@ -104,4 +106,12 @@ test('a test event leaves the memory alone', async () => {
 	pages = [{ data: [parcel('a', 'IN_TRANSIT'), parcel('b', 'DELIVERED')] }];
 	assert.deepEqual(await poll({ mode: 'manual', statuses: ['DELIVERED'] }), ['b']);
 	assert.deepEqual(memory, {});
+});
+
+test('Simplify leaves ten flat fields', async () => {
+	switchedOn();
+	pages = [{ data: [{ ...parcel('a', 'DELIVERED'), trackingNumber: 'N1', carrier: { slug: 'dhl', name: 'DHL' } }] }];
+	await poll({ simplify: true });
+	assert.equal(Object.keys(sent[0]).length, 10);
+	assert.deepEqual([sent[0].id, sent[0].carrierName, sent[0].reference], ['a', 'DHL', null]);
 });
